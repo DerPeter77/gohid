@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"strings"
+	"sync"
 
 	"github.com/DerPeter77/gohid"
-	"github.com/DerPeter77/gohid/devices"
 )
 
 func main() {
@@ -38,6 +37,39 @@ func main() {
 			}
 			return
 		case "read":
+			// Log from all devices in terminal with the name of the device in front of the data.
+			devices_list, err := gohid.GetAllUsbDevices()
+			if err != nil {
+				log.Fatal(err)
+			}
+
+			var readers sync.WaitGroup
+			var output sync.Mutex
+			for _, deviceInfo := range devices_list {
+				readers.Add(1)
+				go func(deviceInfo gohid.RawDeviceInfo) {
+					defer readers.Done()
+
+					device := gohid.NewDevice(deviceInfo.Path)
+					ch, err := device.Read()
+					if err != nil {
+						log.Printf("Could not read from device %s (%s): %v", deviceInfo.Name, deviceInfo.Path, err)
+						return
+					}
+
+					output.Lock()
+					fmt.Printf("Reading from device: %s\n", deviceInfo.Name)
+					output.Unlock()
+
+					for data := range ch {
+						output.Lock()
+						fmt.Printf("%s: %#+v\n", deviceInfo.Name, data)
+						output.Unlock()
+					}
+				}(deviceInfo)
+			}
+			readers.Wait()
+		case "readpath":
 			if len(os.Args) > 2 {
 				path := os.Args[2]
 
@@ -50,58 +82,6 @@ func main() {
 				for data := range ch {
 					fmt.Printf("%#+v\n", data)
 				}
-			}
-		case "devices":
-			if len(os.Args) < 3 {
-				fmt.Println("Usage: gohid devices <device-name> <command>")
-				fmt.Println("Available device handlers:")
-				for _, handler := range devices.ListHandlers() {
-					fmt.Printf("  %s - commands: %v\n", handler.Name(), handler.Commands())
-				}
-				return
-			}
-
-			subArgsBegin := 3
-			var devicePath string
-
-			deviceName := os.Args[2]
-			handler := devices.GetHandler(deviceName)
-			if handler == nil {
-				fmt.Printf("No handler for device: %s\n", deviceName)
-				return
-			}
-
-			_, err := os.Stat(os.Args[3])
-			if err == nil {
-				subArgsBegin += 1
-				devicePath = os.Args[3]
-			} else {
-				devicesList, err := gohid.GetAllUsbDevices()
-				if err != nil {
-					log.Fatal(err)
-				}
-
-				for _, d := range devicesList {
-					if strings.Contains(d.Name, deviceName) || handler.Match(d.Name) {
-						devicePath = d.Path
-						break
-					}
-				}
-
-				if devicePath == "" {
-					fmt.Printf("Device not found: %s\n", deviceName)
-					return
-				}
-			}
-
-			device := gohid.NewDevice(devicePath)
-
-			if len(os.Args) > 3 {
-				if err := handler.Handle(&device, os.Args[subArgsBegin:]); err != nil {
-					log.Fatal(err)
-				}
-			} else {
-				fmt.Printf("Available commands for %s: %v\n", handler.Name(), handler.Commands())
 			}
 		}
 	}
