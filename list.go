@@ -37,7 +37,10 @@ func GetAllUsbDevices() ([]RawDeviceInfo, error) {
 			Name: "Unknown Device",
 		}
 
-		uevent := parseUevent(filepath.Join(deviceDir, "uevent"))
+		uevent, err := parseUevent(filepath.Join(deviceDir, "uevent"))
+		if err != nil {
+			return nil, fmt.Errorf("Error while reading uevent for %s: %w", name, err)
+		}
 		if name, ok := uevent["HID_NAME"]; ok && name != "" {
 			info.Name = name
 		}
@@ -55,12 +58,12 @@ func GetAllUsbDevices() ([]RawDeviceInfo, error) {
 }
 
 // parseUevent reads a uevent file and returns its key/value pairs.
-func parseUevent(path string) map[string]string {
+func parseUevent(path string) (map[string]string, error) {
 	result := make(map[string]string)
 
 	file, err := os.Open(path)
 	if err != nil {
-		return result
+		return result, nil
 	}
 	defer file.Close()
 
@@ -73,5 +76,5 @@ func parseUevent(path string) map[string]string {
 		}
 	}
 
-	return result
+	return result, scanner.Err()
 }
