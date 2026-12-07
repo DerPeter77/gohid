@@ -69,6 +69,10 @@ func main() {
 				}(deviceInfo)
 			}
 			readers.Wait()
+		case "service":
+			if len(os.Args) > 2 {
+				// configPath := os.Args[2]
+			}
 		case "readpath":
 			if len(os.Args) > 2 {
 				path := os.Args[2]
