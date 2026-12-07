@@ -1,0 +1,18 @@
+{
+  "rules": [
+    {
+      "device_name": "Logitech Gaming Keyboard G910",
+      "phys": "usb-0000:03:00.0-8/input1",
+      "uniq": "026B394E3837",
+      "event_input": "Ef8IABAAAAAAAAAAAAAAAAAAAAA=",
+      "action": "kitty"
+    },
+    {
+      "device_name": "Logitech Gaming Keyboard G910",
+      "phys": "usb-0000:03:00.0-8/input1",
+      "uniq": "026B394E3837",
+      "event_input": "Ef8IAAAAAAAAAAAAAAAAAAAAAAA=",
+      "action": "kitty"
+    }
+  ]
+}
